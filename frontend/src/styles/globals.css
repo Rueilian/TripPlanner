@@ -1,0 +1,332 @@
+@import 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap';
+
+/* Reset */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Noto Sans JP', system-ui, -apple-system, sans-serif;
+  background-color: #FFFFFF;
+  color: #333333;
+  line-height: 1.6;
+}
+
+/* Buttons */
+.btn-primary {
+  padding: 8px 16px;
+  background-color: #000000;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 4px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-primary:hover {
+  background-color: #333333;
+}
+
+.btn-secondary {
+  padding: 8px 16px;
+  background-color: #F5F5F5;
+  color: #000000;
+  border: 1px solid #E0E0E0;
+  border-radius: 4px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-secondary:hover {
+  background-color: #EEEEEE;
+}
+
+/* Form Elements */
+.form-input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #E0E0E0;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 14px;
+  transition: border-color 0.2s;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: #999999;
+  box-shadow: 0 0 0 1px #CCCCCC;
+}
+
+.form-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: #333333;
+  margin-bottom: 4px;
+}
+
+/* Cards */
+.card {
+  background-color: #FFFFFF;
+  border: 1px solid #E0E0E0;
+  border-radius: 4px;
+  padding: 16px;
+  transition: box-shadow 0.2s;
+}
+
+.card:hover {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+/* Utility Classes */
+.text-muted {
+  color: #666666;
+}
+
+.bg-subtle {
+  background-color: #F5F5F5;
+}
+
+.divider {
+  border-top: 1px solid #E0E0E0;
+}
+
+/* Grid */
+.grid {
+  display: grid;
+  gap: 16px;
+}
+
+.grid-cols-1 {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+  .grid-cols-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .grid-cols-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .grid-cols-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* Flexbox */
+.flex {
+  display: flex;
+}
+
+.flex-col {
+  flex-direction: column;
+}
+
+.flex-1 {
+  flex: 1;
+}
+
+.gap-1 { gap: 4px; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+.gap-4 { gap: 16px; }
+.gap-6 { gap: 24px; }
+
+.items-center {
+  align-items: center;
+}
+
+.justify-between {
+  justify-content: space-between;
+}
+
+.justify-center {
+  justify-content: center;
+}
+
+/* Spacing */
+.p-1 { padding: 4px; }
+.p-2 { padding: 8px; }
+.p-3 { padding: 12px; }
+.p-4 { padding: 16px; }
+.p-6 { padding: 24px; }
+
+.pt-2 { padding-top: 8px; }
+.mb-1 { margin-bottom: 4px; }
+.mb-2 { margin-bottom: 8px; }
+.mb-3 { margin-bottom: 12px; }
+.mb-4 { margin-bottom: 16px; }
+.mb-6 { margin-bottom: 24px; }
+.mb-8 { margin-bottom: 32px; }
+.mt-2 { margin-top: 8px; }
+.mt-4 { margin-top: 16px; }
+.mt-6 { margin-top: 24px; }
+.mt-8 { margin-top: 32px; }
+
+/* Text */
+.text-sm { font-size: 14px; }
+.text-lg { font-size: 18px; }
+.text-2xl { font-size: 24px; }
+.text-3xl { font-size: 30px; }
+.text-4xl { font-size: 36px; }
+.text-5xl { font-size: 48px; }
+
+.font-semibold { font-weight: 600; }
+.font-medium { font-weight: 500; }
+
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+
+.text-gray-500 { color: #999999; }
+.text-gray-600 { color: #666666; }
+.text-gray-700 { color: #333333; }
+.text-gray-900 { color: #000000; }
+.text-yellow-600 { color: #D97706; }
+.text-red-600 { color: #DC2626; }
+
+.bg-gray-50 { background-color: #FAFAFA; }
+.bg-gray-100 { background-color: #F5F5F5; }
+.bg-gray-200 { background-color: #EEEEEE; }
+.bg-red-50 { background-color: #FEF2F2; }
+
+/* Width */
+.w-full { width: 100%; }
+.w-64 { width: 256px; }
+
+/* Height */
+.min-h-screen { min-height: 100vh; }
+
+/* Border */
+.border { border: 1px solid #E0E0E0; }
+.border-b { border-bottom: 1px solid #E0E0E0; }
+.border-r { border-right: 1px solid #E0E0E0; }
+.border-l-4 { border-left: 4px solid; }
+.border-yellow-600 { border-color: #D97706; }
+.border-gray-200 { border-color: #E0E0E0; }
+
+/* Rounded */
+.rounded-xs { border-radius: 2px; }
+.rounded-sm { border-radius: 4px; }
+
+/* Transition */
+.transition {
+  transition: all 0.2s ease;
+}
+
+/* Cursor */
+.cursor-pointer {
+  cursor: pointer;
+}
+
+/* Hidden/Visible */
+.inline-block {
+  display: inline-block;
+}
+
+/* Overflow */
+.overflow-y-auto {
+  overflow-y: auto;
+}
+
+.overflow-hidden {
+  overflow: hidden;
+}
+
+/* Display */
+.block { display: block; }
+.hidden { display: none; }
+
+.h-full { height: 100%; }
+
+/* Space between */
+.space-y-1 > * + * { margin-top: 4px; }
+.space-y-2 > * + * { margin-top: 8px; }
+.space-y-3 > * + * { margin-top: 12px; }
+.space-y-4 > * + * { margin-top: 16px; }
+.space-y-6 > * + * { margin-top: 24px; }
+
+.space-y-2 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.space-y-3 {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.space-y-4 {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.space-y-6 {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Utilities */
+.sticky { position: sticky; }
+.top-0 { top: 0; }
+.z-40 { z-index: 40; }
+
+.max-w-2xl { max-width: 640px; }
+.max-w-7xl { max-width: 80rem; }
+.max-w-sm { max-width: 384px; }
+
+.mx-auto { margin-left: auto; margin-right: auto; }
+.py-4 { padding-top: 16px; padding-bottom: 16px; }
+.py-6 { padding-top: 24px; padding-bottom: 24px; }
+.py-8 { padding-top: 32px; padding-bottom: 32px; }
+.py-12 { padding-top: 48px; padding-bottom: 48px; }
+.px-4 { padding-left: 16px; padding-right: 16px; }
+
+/* Flex Layout */
+.flex-wrap {
+  flex-wrap: wrap;
+}
+
+.flex-shrink-0 {
+  flex-shrink: 0;
+}
+
+/* Placeholder */
+.placeholder-gray-400::placeholder {
+  color: #999999;
+}
+
+/* Link styles */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* Responsive */
+@media (min-width: 768px) {
+  .lg\:col-span-2 {
+    grid-column: span 2;
+  }
+
+  .lg\:flex {
+    display: flex;
+  }
+}
