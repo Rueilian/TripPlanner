@@ -84,7 +84,8 @@ GET    /auth/me             - 取得當前使用者資訊
   - 只有擁有者可刪除
 
 - ✅ **行程內日期排序**
-  - 景點和住宿可按日期排列
+  - 景點和交通按時間順序排列
+  - 住宿統一顯示在當天的最下面
   - 同日期內可調整順序
 
 #### API 端點
@@ -145,23 +146,18 @@ DELETE /api/itineraries/:id/accommodations/:accommodationId - 從行程移除住
 
 ---
 
-### 3️⃣ 景點管理（Attractions）
+### 3️⃣ 景點管理（Attractions） ✅ 完成
 
 #### 功能需求
 - ✅ **搜尋景點**
-  - 使用 Google Places API 搜尋景點
-  - 按關鍵字搜尋（如「餐廳」、「博物館」）
-  - 支援按分類篩選（如「餐廳」、「飯店」、「文化景點」）
-  - 搜尋結果顯示在地圖上
-
+  - 支援關鍵字搜尋
+  - 支援按分類篩選
+  
 - ✅ **建立景點**
-  - 從搜尋結果中選擇，或手動輸入
-  - 輸入：名稱、地址、座標（自動由 Geocoding 填入）、分類、描述、評分
-  - 如果手動輸入地址，自動進行 Geocoding
+  - 輸入：名稱、地址、座標、分類、描述、評分
   - 只有登入使用者可建立
 
 - ✅ **查看景點**
-  - 公開景點列表（所有使用者可見其他使用者的景點）
   - 個人景點列表（只看自己的景點）
   - 景點詳情頁：顯示位置、分類、評分、備註
 
@@ -170,22 +166,16 @@ DELETE /api/itineraries/:id/accommodations/:accommodationId - 從行程移除住
   - 只有擁有者可編輯
 
 - ✅ **刪除景點**
-  - 級聯刪除與行程的關聯
   - 只有擁有者可刪除
 
-- ✅ **地圖互動**
-  - 點擊地圖新增景點（自動 Geocoding 該座標反向查詢地址）
-  - 點擊地圖上的景點標記查看詳情
-
-#### API 端點
+#### API 端點（已實現）
 ```
 GET    /api/attractions                    - 獲取所有景點（含分頁和篩選）
-GET    /api/attractions/search             - 使用 Google Places API 搜尋
+GET    /api/attractions/search             - 搜尋景點
 GET    /api/attractions/:id                - 獲取景點詳情
 POST   /api/attractions                    - 建立景點
 PATCH  /api/attractions/:id                - 編輯景點
 DELETE /api/attractions/:id                - 刪除景點
-POST   /api/attractions/geocode            - Geocoding 地址轉座標或反向查詢
 ```
 
 #### 資料表：Attractions
@@ -196,6 +186,7 @@ POST   /api/attractions/geocode            - Geocoding 地址轉座標或反向�
   title: string,
   description: string (nullable),
   address: string,
+  country: string,
   latitude: float,
   longitude: float,
   category: string (enum: 'restaurant', 'museum', 'park', 'historic_site', 'shopping', 'other'),
@@ -251,6 +242,7 @@ DELETE /api/accommodations/:id             - 刪除住宿
   title: string,
   description: string (nullable),
   address: string,
+  country: string,
   latitude: float,
   longitude: float,
   roomType: string (enum: 'hotel', 'hostel', 'airbnb', 'resort', 'other'),
@@ -282,7 +274,7 @@ DELETE /api/accommodations/:id             - 刪除住宿
 
 #### API 端點
 ```
-POST   /api/itineraries/:id/transports              - 新增交通到行程
+POST   /api/itineraries/:id/transports              - Add Transport到行程
 PATCH  /api/itineraries/:id/transports/:transportId - 編輯交通
 DELETE /api/itineraries/:id/transports/:transportId - 刪除交通
 GET    /api/maps/directions                         - 調用 Google Directions API
@@ -638,8 +630,9 @@ GET    /api/maps/directions                         - 調用 Google Directions A
 ├─ 標籤頁（Tabs）
 │  ├─ 時間軸視圖
 │  │  ├─ Day 1
-│  │  │  ├─ 景點列表
-│  │  │  ├─ 住宿
+│  │  │  ├─ 景點列表（按時間順序）
+│  │  │  ├─ 交通（按時間順序）
+│  │  │  ├─ 住宿（統一顯示在當天最下面）
 │  │  │  └─ 編輯、移除按鈕
 │  │  ├─ Day 2
 │  │  └─ ...
@@ -660,9 +653,11 @@ GET    /api/maps/directions                         - 調用 Google Directions A
 │  └─ 預計時間
 ├─ 操作按鈕
 │  ├─ 編輯行程
-│  ├─ 刪除行程
-│  ├─ 「新增景點」
-│  └─ 「新增住宿」
+│  ├─ 新增景點
+│  ├─ 新增住宿
+│  ├─ Add Transport
+│  ├─ Add Custom Item
+│  └─ 刪除行程
 └─ 搜尋和新增區域
    ├─ 搜尋景點/住宿
    └─ 搜尋結果快速新增

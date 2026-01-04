@@ -22,21 +22,6 @@ export default function Sidebar() {
           </Link>
         ))}
       </nav>
-
-      <div className="mt-8 pt-8 border-t border-gray-200">
-        <h3 className="text-sm font-semibold text-gray-900 mb-4">Quick Actions</h3>
-        <div className="space-y-2">
-          <button className="w-full btn-primary text-sm">
-            + New Itinerary
-          </button>
-          <button className="w-full btn-secondary text-sm">
-            + Add Attraction
-          </button>
-          <button className="w-full btn-secondary text-sm">
-            + Add Accommodation
-          </button>
-        </div>
-      </div>
     </aside>
   )
 }

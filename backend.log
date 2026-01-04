@@ -1,0 +1,5 @@
+
+> backend@1.0.0 dev
+> ts-node src/index.ts
+
+Server running at http://localhost:3001

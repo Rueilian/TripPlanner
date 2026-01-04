@@ -14,6 +14,7 @@ export interface Attraction {
   title: string;
   description?: string;
   address: string;
+  country: string;
   latitude: number;
   longitude: number;
   category: 'restaurant' | 'museum' | 'park' | 'historic_site' | 'shopping' | 'other';
@@ -30,6 +31,7 @@ export interface Accommodation {
   title: string;
   description?: string;
   address: string;
+  country: string;
   latitude: number;
   longitude: number;
   roomType: 'hotel' | 'hostel' | 'airbnb' | 'resort' | 'other';

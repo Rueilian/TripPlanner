@@ -1,0 +1,144 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  username  String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  itineraries   Itinerary[]
+  attractions   Attraction[]
+  accommodations Accommodation[]
+}
+
+model Itinerary {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  title       String
+  description String?
+  startDate   String
+  endDate     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attractions     ItineraryAttraction[]
+  accommodations  ItineraryAccommodation[]
+  transports      ItineraryTransport[]
+}
+
+model Attraction {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  title     String
+  description String?
+  address   String
+  country   String
+  latitude  Float
+  longitude Float
+  category  String
+  rating    Float?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itineraries ItineraryAttraction[]
+}
+
+model Accommodation {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  title     String
+  description String?
+  address   String
+  country   String
+  latitude  Float
+  longitude Float
+  roomType  String
+  pricePerNight Float?
+  rating    Float?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itineraries ItineraryAccommodation[]
+}
+
+model ItineraryAttraction {
+  id                Int      @id @default(autoincrement())
+  itineraryId       Int
+  attractionId      Int
+  dayIndex          Int
+  orderIndex        Int
+  startTime         String?
+  expectedDuration  String?
+  isReserved        Boolean  @default(false)
+  reservationNotes  String?
+  notes             String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relations
+  itinerary Itinerary @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
+  attraction Attraction @relation(fields: [attractionId], references: [id], onDelete: Cascade)
+}
+
+model ItineraryAccommodation {
+  id                    Int      @id @default(autoincrement())
+  itineraryId           Int
+  accommodationId       Int
+  dayIndex              Int
+  orderIndex            Int
+  startTime             String?
+  accommodationPurpose  String   @default("check-in")
+  notes                 String?
+  pricePerNight         Float?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  // Relations
+  itinerary Itinerary @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
+  accommodation Accommodation @relation(fields: [accommodationId], references: [id], onDelete: Cascade)
+}
+
+model ItineraryTransport {
+  id                Int      @id @default(autoincrement())
+  itineraryId       Int
+  dayIndex          Int
+  orderIndex        Int
+  fromLatitude      Float
+  fromLongitude     Float
+  toLatitude        Float
+  toLongitude       Float
+  transportMode     String    // MRT, Bus, Taxi, Walk, etc.
+  estimatedDuration String?   // HH:MM format
+  estimatedCost     Float?
+  isReserved        Boolean   @default(false)
+  reservationNotes  String?
+  googleDistance    String?   // From Google API
+  googleDuration    String?   // From Google API
+  notes             String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  // Relations
+  itinerary Itinerary @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
+}

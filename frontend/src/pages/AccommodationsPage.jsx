@@ -1,18 +1,48 @@
 import { Link } from 'react-router-dom'
-import { mockAccommodations } from '../mocks/data'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import accommodationService from '../services/accommodationService'
 
 export default function AccommodationsPage() {
-  const [accommodations] = useState(mockAccommodations)
-  const [filteredAccommodations, setFilteredAccommodations] = useState(accommodations)
+  const [accommodations, setAccommodations] = useState([])
+  const [filteredAccommodations, setFilteredAccommodations] = useState([])
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedRoomType, setSelectedRoomType] = useState('all')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   const roomTypes = ['all', 'hotel', 'hostel', 'airbnb', 'resort', 'other']
 
-  const handleSearch = (term) => {
+  useEffect(() => {
+    const loadAccommodations = async () => {
+      try {
+        setLoading(true)
+        const response = await accommodationService.fetchAccommodations(1, { roomType: selectedRoomType !== 'all' ? selectedRoomType : '' })
+        setAccommodations(response.data || [])
+        setFilteredAccommodations(response.data || [])
+      } catch (err) {
+        setError(err.message || 'Failed to load accommodations')
+        console.error('Error loading accommodations:', err)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadAccommodations()
+  }, [selectedRoomType])
+
+  const handleSearch = async (term) => {
     setSearchTerm(term)
-    filterAccommodations(term, selectedRoomType)
+    if (term.trim()) {
+      try {
+        const results = await accommodationService.searchAccommodations(term)
+        setFilteredAccommodations(results)
+      } catch (err) {
+        console.error('Search error:', err)
+        filterAccommodations(term, selectedRoomType)
+      }
+    } else {
+      filterAccommodations(term, selectedRoomType)
+    }
   }
 
   const handleRoomTypeFilter = (type) => {
@@ -25,7 +55,7 @@ export default function AccommodationsPage() {
     
     if (search) {
       filtered = filtered.filter(a => 
-        a.title.toLowerCase().includes(search.toLowerCase()) ||
+        a.name.toLowerCase().includes(search.toLowerCase()) ||
         a.address.toLowerCase().includes(search.toLowerCase())
       )
     }
@@ -39,7 +69,18 @@ export default function AccommodationsPage() {
 
   return (
     <div className="p-6">
-      <h1 className="text-3xl font-semibold mb-6">Accommodations</h1>
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-3xl font-semibold">Accommodations</h1>
+        <Link to="/explore/accommodations/new" className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+          + New
+        </Link>
+      </div>
+
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-sm text-sm">
+          {error}
+        </div>
+      )}
 
       {/* Search and Filter */}
       <div className="mb-6 space-y-4">
@@ -70,40 +111,52 @@ export default function AccommodationsPage() {
         </div>
       </div>
 
-      {/* Accommodations Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredAccommodations.map(accommodation => (
-          <Link
-            key={accommodation.id}
-            to={`/accommodations/${accommodation.id}`}
-            className="card hover:shadow-md transition"
-          >
-            <h3 className="font-semibold text-lg mb-1">{accommodation.title}</h3>
-            <p className="text-sm text-gray-600 mb-2">{accommodation.address}</p>
-            
-            <div className="flex justify-between items-center text-sm">
-              <span className="bg-gray-100 px-2 py-1 rounded-xs text-gray-700">
-                {accommodation.roomType}
-              </span>
-              {accommodation.rating && (
-                <span className="text-yellow-600 font-medium">★ {accommodation.rating}</span>
-              )}
-            </div>
-            
-            {accommodation.pricePerNight && (
-              <p className="text-sm font-semibold mt-2">${accommodation.pricePerNight}/night</p>
-            )}
-            
-            {accommodation.description && (
-              <p className="text-xs text-gray-500 mt-2">{accommodation.description}</p>
-            )}
-          </Link>
-        ))}
-      </div>
-
-      {filteredAccommodations.length === 0 && (
+      {/* Loading State */}
+      {loading && (
         <div className="text-center py-12">
-          <p className="text-gray-500">No accommodations found.</p>
+          <p className="text-gray-500">Loading accommodations...</p>
+        </div>
+      )}
+
+      {/* Accommodations Grid */}
+      {!loading && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredAccommodations.map(accommodation => (
+            <Link
+              key={accommodation.id}
+              to={`/accommodations/${accommodation.id}`}
+              className="card hover:shadow-md transition"
+            >
+              <h3 className="font-semibold text-lg mb-1">{accommodation.name}</h3>
+              <p className="text-sm text-gray-600 mb-2">{accommodation.address}</p>
+              
+              <div className="flex justify-between items-center text-sm">
+                <span className="bg-gray-100 px-2 py-1 rounded-xs text-gray-700">
+                  {accommodation.roomType}
+                </span>
+                {accommodation.rating && (
+                  <span className="text-yellow-600 font-medium">★ {accommodation.rating}</span>
+                )}
+              </div>
+              
+              {accommodation.pricePerNight && (
+                <p className="text-sm font-semibold mt-2">${accommodation.pricePerNight}/night</p>
+              )}
+              
+              {accommodation.description && (
+                <p className="text-xs text-gray-500 mt-2">{accommodation.description}</p>
+              )}
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {!loading && filteredAccommodations.length === 0 && (
+        <div className="text-center py-12">
+          <p className="text-gray-500 mb-4">No accommodations found.</p>
+          <Link to="/explore/accommodations/new" className="text-blue-600 hover:text-blue-800">
+            Create your first accommodation →
+          </Link>
         </div>
       )}
     </div>

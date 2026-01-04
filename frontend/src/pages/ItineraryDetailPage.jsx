@@ -1,24 +1,208 @@
-import { useParams, Link } from 'react-router-dom'
-import { mockItineraries } from '../mocks/data'
-import { useState } from 'react'
+import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import itineraryService from '../services/itineraryService'
+import attractionService from '../services/attractionService'
+import accommodationService from '../services/accommodationService'
 
 export default function ItineraryDetailPage() {
   const { id } = useParams()
-  const itinerary = mockItineraries.find(i => i.id === parseInt(id))
+  const navigate = useNavigate()
+  const [itinerary, setItinerary] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
   const [activeTab, setActiveTab] = useState('timeline')
+  const [showAddAttraction, setShowAddAttraction] = useState(false)
+  const [showAddAccommodation, setShowAddAccommodation] = useState(false)
   const [showAddTransport, setShowAddTransport] = useState(false)
+  const [showCustomItem, setShowCustomItem] = useState(false)
+  
+  const [attractions, setAttractions] = useState([])
+  const [accommodations, setAccommodations] = useState([])
+
+  const [newAttraction, setNewAttraction] = useState({
+    attractionId: '',
+    dayIndex: 1,
+    orderIndex: 1,
+    startTime: '',
+    expectedDuration: '',
+    notes: ''
+  })
+  const [newAccommodation, setNewAccommodation] = useState({
+    accommodationId: '',
+    dayIndex: 1,
+    checkInDate: '',
+    notes: ''
+  })
   const [newTransport, setNewTransport] = useState({
     transportMode: '',
-    estimatedDuration: '00:30',
+    dayIndex: 1,
+    startTime: '',
+    endTime: '',
     estimatedCost: '',
-    isReserved: false,
-    reservationNotes: '',
+    notes: ''
+  })
+  const [customItem, setCustomItem] = useState({
+    title: '',
+    dayIndex: 1,
+    startTime: '',
+    notes: ''
   })
 
-  if (!itinerary) {
+  useEffect(() => {
+    const loadItinerary = async () => {
+      try {
+        setLoading(true)
+        const data = await itineraryService.fetchItineraryById(parseInt(id))
+        setItinerary(data)
+      } catch (err) {
+        setError(err.message || 'Failed to load itinerary')
+      } finally {
+        setLoading(false)
+      }
+    }
+    loadItinerary()
+  }, [id])
+
+  useEffect(() => {
+    const loadAttractions = async () => {
+      try {
+        const result = await attractionService.fetchAttractions(1, { limit: '100' })
+        setAttractions(result.data || [])
+      } catch (err) {
+        console.error('Failed to load attractions:', err)
+      }
+    }
+    loadAttractions()
+  }, [])
+
+  useEffect(() => {
+    const loadAccommodations = async () => {
+      try {
+        const result = await accommodationService.fetchAccommodations(1, { limit: '100' })
+        setAccommodations(result.data || [])
+      } catch (err) {
+        console.error('Failed to load accommodations:', err)
+      }
+    }
+    loadAccommodations()
+  }, [])
+
+  const handleAddAttraction = async (e) => {
+    e.preventDefault()
+    if (!newAttraction.attractionId) {
+      alert('請選擇景點')
+      return
+    }
+    try {
+      const payload = {
+        dayIndex: parseInt(newAttraction.dayIndex),
+        orderIndex: parseInt(newAttraction.orderIndex),
+        startTime: newAttraction.startTime || undefined,
+        expectedDuration: newAttraction.expectedDuration || undefined,
+        notes: newAttraction.notes || undefined
+      }
+      console.log('Adding attraction:', { itineraryId: id, attractionId: newAttraction.attractionId, ...payload })
+      const result = await itineraryService.addAttractionToItinerary(parseInt(id), parseInt(newAttraction.attractionId), payload)
+      console.log('Add attraction result:', result)
+      setNewAttraction({ attractionId: '', dayIndex: 1, orderIndex: 1, startTime: '', expectedDuration: '', notes: '' })
+      setShowAddAttraction(false)
+      const updated = await itineraryService.fetchItineraryById(parseInt(id))
+      setItinerary(updated)
+      alert('景點新增成功!')
+    } catch (err) {
+      console.error('Add attraction error:', err)
+      alert('新增景點失敗: ' + err.message)
+    }
+  }
+
+  const handleAddAccommodation = async (e) => {
+    e.preventDefault()
+    if (!newAccommodation.accommodationId) {
+      alert('請選擇住宿')
+      return
+    }
+    try {
+      const payload = {
+        dayIndex: parseInt(newAccommodation.dayIndex),
+        orderIndex: 1,
+        startTime: undefined,
+        accommodationPurpose: 'check-in',
+        notes: newAccommodation.notes || undefined
+      }
+      console.log('Adding accommodation:', { itineraryId: id, accommodationId: newAccommodation.accommodationId, ...payload })
+      const result = await itineraryService.addAccommodationToItinerary(parseInt(id), parseInt(newAccommodation.accommodationId), payload)
+      console.log('Add accommodation result:', result)
+      setNewAccommodation({ accommodationId: '', dayIndex: 1, checkInDate: '', notes: '' })
+      setShowAddAccommodation(false)
+      const updated = await itineraryService.fetchItineraryById(parseInt(id))
+      setItinerary(updated)
+      alert('住宿新增成功!')
+    } catch (err) {
+      console.error('Add accommodation error:', err)
+      alert('新增住宿失敗: ' + err.message)
+    }
+  }
+
+  const handleAddTransport = async (e) => {
+    e.preventDefault()
+    if (!newTransport.transportMode) {
+      alert('請選擇交通方式')
+      return
+    }
+    try {
+      const payload = {
+        dayIndex: parseInt(newTransport.dayIndex),
+        orderIndex: 1,
+        fromLatitude: 0,
+        fromLongitude: 0,
+        toLatitude: 0,
+        toLongitude: 0,
+        transportMode: newTransport.transportMode,
+        estimatedDuration: newTransport.estimatedDuration || undefined,
+        estimatedCost: newTransport.estimatedCost ? parseFloat(newTransport.estimatedCost) : undefined,
+        notes: newTransport.notes || undefined
+      }
+      console.log('Adding transport:', payload)
+      await itineraryService.addTransportToItinerary(parseInt(id), payload)
+      setNewTransport({ transportMode: '', dayIndex: 1, startTime: '', endTime: '', estimatedCost: '', notes: '' })
+      setShowAddTransport(false)
+      const updated = await itineraryService.fetchItineraryById(parseInt(id))
+      setItinerary(updated)
+      alert('交通工具新增成功!')
+    } catch (err) {
+      console.error('Add transport error:', err)
+      alert('新增交通工具失敗: ' + err.message)
+    }
+  }
+
+  const handleAddCustomItem = async (e) => {
+    e.preventDefault()
+    if (!customItem.title) {
+      alert('請輸入項目名稱')
+      return
+    }
+    try {
+      alert('客製化項目功能尚未開放')
+      return
+    } catch (err) {
+      console.error('Add custom item error:', err)
+      alert('新增客製化項目失敗: ' + err.message)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+      </div>
+    )
+  }
+
+  if (error || !itinerary) {
     return (
       <div className="p-6">
         <h1 className="text-3xl font-semibold mb-4">Itinerary Not Found</h1>
+        {error && <p className="text-red-600 mb-4">{error}</p>}
         <Link to="/itineraries" className="text-black hover:underline">
           ← Back to Itineraries
         </Link>
@@ -35,331 +219,551 @@ export default function ItineraryDetailPage() {
   const daysCount = getDaysCount()
   const days = Array.from({ length: daysCount }, (_, i) => i + 1)
 
-  // Calculate end time for attractions
-  const calculateEndTime = (startTime, duration) => {
-    if (!startTime || !duration) return null
-    const [hours, minutes] = startTime.split(':').map(Number)
-    const [durHours, durMin] = duration.split(':').map(Number)
-    const totalMinutes = hours * 60 + minutes + durHours * 60 + durMin
-    const endHours = Math.floor(totalMinutes / 60)
-    const endMinutes = totalMinutes % 60
-    return `${String(endHours).padStart(2, '0')}:${String(endMinutes).padStart(2, '0')}`
-  }
-
   return (
     <div className="p-6">
       <Link to="/itineraries" className="text-gray-600 hover:text-black mb-6 inline-block">
         ← Back to Itineraries
       </Link>
 
-      <div className="mb-6">
+      <div className="mb-8">
         <h1 className="text-4xl font-semibold mb-2">{itinerary.title}</h1>
-        {itinerary.description && <p className="text-gray-600 mb-4">{itinerary.description}</p>}
-        
-        <div className="flex gap-6 text-sm text-gray-600">
-          <span>📅 {itinerary.startDate} to {itinerary.endDate}</span>
-          <span>📍 {daysCount} days</span>
-          <span>🎯 {itinerary.attractions?.length || 0} attractions</span>
-          <span>🏨 {itinerary.accommodations?.length || 0} accommodations</span>
-          <span>🚌 {itinerary.transports?.length || 0} transports</span>
-        </div>
+        <p className="text-gray-600">
+          {itinerary.startDate} to {itinerary.endDate} • {daysCount} days
+        </p>
+        {itinerary.description && (
+          <p className="text-gray-700 mt-4">{itinerary.description}</p>
+        )}
       </div>
 
       {/* Tabs */}
-      <div className="border-b border-gray-200 mb-6 flex gap-4">
+      <div className="flex gap-4 mb-6 border-b border-gray-200">
         <button
           onClick={() => setActiveTab('timeline')}
-          className={`pb-2 font-medium transition ${
-            activeTab === 'timeline' 
-              ? 'border-b-2 border-black text-black' 
-              : 'text-gray-600 hover:text-black'
+          className={`py-2 px-4 font-medium ${
+            activeTab === 'timeline'
+              ? 'text-blue-600 border-b-2 border-blue-600'
+              : 'text-gray-600 hover:text-gray-900'
           }`}
         >
           Timeline
         </button>
         <button
-          onClick={() => setActiveTab('map')}
-          className={`pb-2 font-medium transition ${
-            activeTab === 'map' 
-              ? 'border-b-2 border-black text-black' 
-              : 'text-gray-600 hover:text-black'
+          onClick={() => setActiveTab('attractions')}
+          className={`py-2 px-4 font-medium ${
+            activeTab === 'attractions'
+              ? 'text-blue-600 border-b-2 border-blue-600'
+              : 'text-gray-600 hover:text-gray-900'
           }`}
         >
-          Map
+          Attractions
         </button>
         <button
-          onClick={() => setActiveTab('list')}
-          className={`pb-2 font-medium transition ${
-            activeTab === 'list' 
-              ? 'border-b-2 border-black text-black' 
-              : 'text-gray-600 hover:text-black'
+          onClick={() => setActiveTab('accommodations')}
+          className={`py-2 px-4 font-medium ${
+            activeTab === 'accommodations'
+              ? 'text-blue-600 border-b-2 border-blue-600'
+              : 'text-gray-600 hover:text-gray-900'
           }`}
         >
-          List
+          Accommodations
+        </button>
+        <button
+          onClick={() => setActiveTab('transports')}
+          className={`py-2 px-4 font-medium ${
+            activeTab === 'transports'
+              ? 'text-blue-600 border-b-2 border-blue-600'
+              : 'text-gray-600 hover:text-gray-900'
+          }`}
+        >
+          Transports
         </button>
       </div>
 
-      {/* Timeline View - 按時間排序 */}
+      {/* Timeline View */}
       {activeTab === 'timeline' && (
-        <div className="space-y-6">
-          {days.map(day => {
+        <div className="space-y-8">
+          {days.map((day) => {
             const dayAttractions = itinerary.attractions?.filter(a => a.dayIndex === day) || []
-            const dayTransports = itinerary.transports?.filter(t => t.dayIndex === day) || []
             const dayAccommodations = itinerary.accommodations?.filter(a => a.dayIndex === day) || []
-            
-            // Merge and sort by time
-            const allItems = [
-              ...dayAttractions.map(a => Object.assign({}, a, { type: 'attraction' })),
-              ...dayTransports.map(t => Object.assign({}, t, { type: 'transport' })),
-              ...dayAccommodations.map(a => Object.assign({}, a, { type: 'accommodation' })),
-            ].sort((a, b) => {
-              const timeA = 'startTime' in a ? a.startTime : '00:00'
-              const timeB = 'startTime' in b ? b.startTime : '00:00'
-              return (timeA || '').localeCompare(timeB || '')
-            })
+            const dayTransports = itinerary.transports?.filter(t => t.dayIndex === day) || []
+            const hasContent = dayAttractions.length > 0 || dayAccommodations.length > 0 || dayTransports.length > 0
 
             return (
-              <div key={day}>
-                <h3 className="font-semibold text-lg mb-3">
-                  Day {day} ({new Date(new Date(itinerary.startDate).getTime() + (day - 1) * 24 * 60 * 60 * 1000).toLocaleDateString()})
-                </h3>
-                <div className="space-y-2">
-                  {allItems.length === 0 ? (
-                    <p className="text-gray-500 text-sm">No activities scheduled</p>
-                  ) : (
-                    allItems.map((item, idx) => {
-                      if (item.type === 'attraction') {
-                        const endTime = calculateEndTime(item.startTime || '', item.expectedDuration || '')
-                        return (
-                          <div key={`attr-${item.id}`} className="card p-3 border-l-4 border-blue-500">
-                            <div className="flex justify-between items-start">
-                              <div>
-                                <p className="font-medium">
-                                  {item.startTime && endTime ? `${item.startTime}-${endTime}` : 'Time TBD'} 
-                                  {' '} 🎯 {item.attraction?.title}
-                                </p>
-                                <p className="text-sm text-gray-600">{item.attraction?.address}</p>
-                                {item.expectedDuration && (
-                                  <p className="text-xs text-gray-500">停留時間: {item.expectedDuration}</p>
-                                )}
-                                {item.isReserved && (
-                                  <p className="text-xs text-green-600 font-semibold">✓ 已預訂{item.reservationNotes ? ` (${item.reservationNotes})` : ''}</p>
-                                )}
-                              </div>
-                              <button className="text-sm text-gray-500 hover:text-black">✎</button>
-                            </div>
-                          </div>
-                        )
-                      } else if (item.type === 'transport') {
-                        return (
-                          <div key={`trans-${item.id}`} className="card p-3 border-l-4 border-orange-500">
-                            <div className="flex justify-between items-start">
-                              <div>
-                                <p className="font-medium">🚌 搭 {item.transportMode}</p>
-                                <p className="text-sm text-gray-600">預計耗時: {item.estimatedDuration}</p>
-                                {item.estimatedCost && (
-                                  <p className="text-sm text-gray-600">費用: ${item.estimatedCost}</p>
-                                )}
-                                {item.googleDuration && (
-                                  <p className="text-xs text-gray-500 italic">Google 參考時間: {item.googleDuration} ({item.googleDistance})</p>
-                                )}
-                                {item.isReserved && (
-                                  <p className="text-xs text-green-600 font-semibold">✓ 已預訂{item.reservationNotes ? ` (${item.reservationNotes})` : ''}</p>
-                                )}
-                              </div>
-                              <button className="text-sm text-gray-500 hover:text-black">✎</button>
-                            </div>
-                          </div>
-                        )
-                      } else {
-                        return (
-                          <div key={`accom-${item.id}`} className="card p-3 border-l-4 border-yellow-600">
-                            <div className="flex justify-between items-start">
-                              <div>
-                                <p className="font-medium">🏨 {item.accommodation?.title}</p>
-                                <p className="text-sm text-gray-600">{item.accommodation?.address}</p>
-                                {item.accommodation?.pricePerNight && (
-                                  <p className="text-sm font-semibold">${item.accommodation.pricePerNight}/night</p>
-                                )}
-                              </div>
-                              <button className="text-sm text-gray-500 hover:text-black">✎</button>
-                            </div>
-                          </div>
-                        )
-                      }
-                    })
-                  )}
+              <div key={day} className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-8 border border-blue-200 shadow-lg">
+                <div className="mb-6">
+                  <h3 className="text-2xl font-bold text-gray-800 mb-1">
+                    Day {day}
+                  </h3>
+                  <p className="text-sm text-gray-600">
+                    {new Date(new Date(itinerary.startDate).getTime() + (day - 1) * 24 * 60 * 60 * 1000).toLocaleDateString('zh-TW', { 
+                      weekday: 'short', 
+                      year: 'numeric', 
+                      month: 'long', 
+                      day: 'numeric' 
+                    })}
+                  </p>
                 </div>
+                
+                {hasContent ? (
+                   <div className="space-y-3 relative">
+                     {/* Timeline vertical line */}
+                     <div className="absolute left-6 top-0 bottom-0 w-1 bg-gradient-to-b from-blue-400 via-purple-400 to-pink-400 rounded-full"></div>
+
+                     {/* Attractions */}
+                     {dayAttractions.map((attr, idx) => (
+                       <div key={`attr-${attr.id}`} className="relative pl-20">
+                         {/* Timeline dot */}
+                         <div className="absolute left-0 top-5 w-12 h-12 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white text-lg shadow-lg ring-4 ring-blue-100">
+                           🎯
+                         </div>
+                         {/* Card */}
+                         <div className="bg-gradient-to-br from-blue-50 to-white rounded-2xl p-6 shadow-lg hover:shadow-2xl transition-all duration-300 border border-blue-200 hover:border-blue-400">
+                           <div className="flex justify-between items-start mb-3">
+                             <p className="font-bold text-lg text-gray-800">{attr.attraction?.title}</p>
+                             <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-semibold">景點</span>
+                           </div>
+                           {attr.attraction?.address && (
+                             <p className="text-sm text-gray-600 mb-2 flex items-center gap-2">
+                               📍 {attr.attraction.address}
+                             </p>
+                           )}
+                           {attr.startTime && (
+                             <p className="text-sm text-gray-700 mb-2 flex items-center gap-2">
+                               🕐 {attr.startTime}
+                               {attr.expectedDuration && <span className="text-gray-500 text-xs">• {attr.expectedDuration}</span>}
+                             </p>
+                           )}
+                           {attr.notes && (
+                             <p className="text-sm text-gray-600 bg-white p-3 rounded-xl border border-gray-200 mt-3 italic">
+                               💬 {attr.notes}
+                             </p>
+                           )}
+                         </div>
+                       </div>
+                     ))}
+
+                     {/* Accommodations */}
+                     {dayAccommodations.map((acc) => (
+                       <div key={`acc-${acc.id}`} className="relative pl-20">
+                         {/* Timeline dot */}
+                         <div className="absolute left-0 top-5 w-12 h-12 bg-gradient-to-br from-green-400 to-green-600 rounded-full flex items-center justify-center text-white text-lg shadow-lg ring-4 ring-green-100">
+                           🏨
+                         </div>
+                         {/* Card */}
+                         <div className="bg-gradient-to-br from-green-50 to-white rounded-2xl p-6 shadow-lg hover:shadow-2xl transition-all duration-300 border border-green-200 hover:border-green-400">
+                           <div className="flex justify-between items-start mb-3">
+                             <p className="font-bold text-lg text-gray-800">{acc.accommodation?.title}</p>
+                             <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-semibold">住宿</span>
+                           </div>
+                           {acc.accommodation?.address && (
+                             <p className="text-sm text-gray-600 mb-2 flex items-center gap-2">
+                               📍 {acc.accommodation.address}
+                             </p>
+                           )}
+                           {acc.accommodation?.rating && (
+                             <p className="text-sm text-yellow-600 mb-2 flex items-center gap-2 font-semibold">
+                               ⭐ {acc.accommodation.rating} / 5
+                             </p>
+                           )}
+                           {acc.accommodation?.pricePerNight && (
+                             <p className="text-sm text-green-700 mb-2 flex items-center gap-2 font-semibold">
+                               💵 NT${acc.accommodation.pricePerNight}/晚
+                             </p>
+                           )}
+                           {acc.notes && (
+                             <p className="text-sm text-gray-600 bg-white p-3 rounded-xl border border-gray-200 mt-3 italic">
+                               💬 {acc.notes}
+                             </p>
+                           )}
+                         </div>
+                       </div>
+                     ))}
+
+                     {/* Transports */}
+                     {dayTransports.map((transport) => (
+                       <div key={`trans-${transport.id}`} className="relative pl-20">
+                         {/* Timeline dot */}
+                         <div className="absolute left-0 top-5 w-12 h-12 bg-gradient-to-br from-orange-400 to-orange-600 rounded-full flex items-center justify-center text-white text-lg shadow-lg ring-4 ring-orange-100">
+                           {transport.transportMode === 'car' && '🚗'} 
+                           {transport.transportMode === 'train' && '🚆'}
+                           {transport.transportMode === 'bus' && '🚌'}
+                           {transport.transportMode === 'airplane' && '✈️'}
+                           {transport.transportMode === 'bicycle' && '🚴'}
+                           {transport.transportMode === 'walking' && '🚶'}
+                           {!['car', 'train', 'bus', 'airplane', 'bicycle', 'walking'].includes(transport.transportMode) && '🚗'}
+                         </div>
+                         {/* Card */}
+                         <div className="bg-gradient-to-br from-orange-50 to-white rounded-2xl p-6 shadow-lg hover:shadow-2xl transition-all duration-300 border border-orange-200 hover:border-orange-400">
+                           <div className="flex justify-between items-start mb-3">
+                             <p className="font-bold text-lg text-gray-800">{transport.transportMode}</p>
+                             <span className="bg-orange-100 text-orange-700 px-3 py-1 rounded-full text-xs font-semibold">交通</span>
+                           </div>
+                           {transport.estimatedDuration && (
+                             <p className="text-sm text-gray-700 mb-2 flex items-center gap-2">
+                               ⏱️ {transport.estimatedDuration}
+                             </p>
+                           )}
+                           {transport.estimatedCost && (
+                             <p className="text-sm text-orange-700 mb-2 flex items-center gap-2 font-semibold">
+                               💰 NT${transport.estimatedCost}
+                             </p>
+                           )}
+                           {transport.notes && (
+                             <p className="text-sm text-gray-600 bg-white p-3 rounded-xl border border-gray-200 mt-3 italic">
+                               💬 {transport.notes}
+                             </p>
+                           )}
+                         </div>
+                       </div>
+                     ))}
+                   </div>
+                 ) : (
+                   <div className="text-center py-12">
+                     <p className="text-gray-400 text-lg">✨ 這一天還沒有安排活動</p>
+                   </div>
+                 )}
+
               </div>
             )
           })}
         </div>
       )}
 
-      {/* Map View */}
-      {activeTab === 'map' && (
-        <div className="card p-12 text-center text-gray-600">
-          <p>Map visualization will be shown here</p>
-          <p className="text-sm mt-2">Integrating with Google Maps API</p>
+      {/* Attractions View */}
+      {activeTab === 'attractions' && (
+        <div className="card p-6">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-lg font-semibold">Attractions</h3>
+            <button
+              onClick={() => setShowAddAttraction(!showAddAttraction)}
+              className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition"
+            >
+              {showAddAttraction ? '✕ Close' : '+ Add'}
+            </button>
+          </div>
+          
+          {showAddAttraction && (
+            <form onSubmit={handleAddAttraction} className="mb-6 p-4 bg-blue-50 rounded-lg space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700">景點</label>
+                <select
+                  value={newAttraction.attractionId}
+                  onChange={(e) => setNewAttraction({...newAttraction, attractionId: e.target.value})}
+                  className="mt-1 block w-full border border-gray-300 rounded-lg shadow-sm py-3 px-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="">選擇景點</option>
+                  {attractions.map((attr) => (
+                    <option key={attr.id} value={attr.id}>{attr.title}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">第幾天</label>
+                <input
+                  type="number"
+                  min="1"
+                  max={daysCount}
+                  value={newAttraction.dayIndex}
+                  onChange={(e) => setNewAttraction({...newAttraction, dayIndex: parseInt(e.target.value)})}
+                  className="mt-1 block w-full border border-gray-300 rounded-lg shadow-sm py-3 px-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">開始時間</label>
+                <input
+                  type="time"
+                  value={newAttraction.startTime}
+                  onChange={(e) => setNewAttraction({...newAttraction, startTime: e.target.value})}
+                  className="mt-1 block w-full border border-gray-300 rounded-lg shadow-sm py-3 px-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">備註</label>
+                <textarea
+                  value={newAttraction.notes}
+                  onChange={(e) => setNewAttraction({...newAttraction, notes: e.target.value})}
+                  className="mt-1 block w-full border border-gray-300 rounded-lg shadow-sm py-3 px-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  rows="4"
+                  style={{ resize: 'vertical' }}
+                />
+              </div>
+              <div className="flex gap-2">
+                <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex-1 transition">新增</button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddAttraction(false)}
+                  className="bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium py-2 px-4 rounded-lg flex-1 transition"
+                >
+                  取消
+                </button>
+              </div>
+            </form>
+          )}
+          
+          {itinerary.attractions && itinerary.attractions.length > 0 ? (
+            <div className="space-y-3">
+              {itinerary.attractions.map((attr) => (
+                <div key={attr.id} className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm hover:shadow-md transition flex justify-between items-start">
+                  <div className="flex-1">
+                    <p className="font-semibold text-blue-700">{attr.attraction?.title}</p>
+                    <p className="text-sm text-gray-600 mt-1">{attr.attraction?.address}</p>
+                    {attr.startTime && <p className="text-sm text-gray-600 mt-1">時間: {attr.startTime}</p>}
+                    {attr.notes && <p className="text-sm text-gray-600 mt-1">備註: {attr.notes}</p>}
+                  </div>
+                  <button
+                    onClick={async () => {
+                      if (window.confirm('確定要刪除嗎?')) {
+                        try {
+                          await itineraryService.removeAttractionFromItinerary(parseInt(id), attr.id)
+                          const updated = await itineraryService.fetchItineraryById(parseInt(id))
+                          setItinerary(updated)
+                        } catch (err) {
+                          alert('刪除失敗: ' + err.message)
+                        }
+                      }
+                    }}
+                    className="ml-4 px-3 py-1 text-red-600 hover:bg-red-50 rounded-lg text-sm font-medium whitespace-nowrap"
+                  >
+                    刪除
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-gray-600">沒有景點</p>
+          )}
         </div>
       )}
 
-      {/* List View */}
-      {activeTab === 'list' && (
-        <div className="space-y-4">
-          <div>
-            <h3 className="font-semibold mb-3">All Attractions</h3>
-            <div className="space-y-2">
-              {(itinerary.attractions || []).map(attr => (
-                <div key={attr.id} className="card p-3">
-                  <p className="font-medium">
-                    Day {attr.dayIndex} • {attr.startTime || 'TBD'} • {attr.attraction?.title}
-                  </p>
-                  <p className="text-sm text-gray-600">{attr.attraction?.address}</p>
-                  {attr.expectedDuration && (
-                    <p className="text-xs text-gray-500">停留: {attr.expectedDuration}</p>
-                  )}
-                </div>
-              ))}
-            </div>
+      {/* Accommodations View */}
+      {activeTab === 'accommodations' && (
+        <div className="card p-6">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-lg font-semibold">Accommodations</h3>
+            <button
+              onClick={() => setShowAddAccommodation(!showAddAccommodation)}
+              className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition"
+            >
+              {showAddAccommodation ? '✕ Close' : '+ Add'}
+            </button>
           </div>
 
-          <div className="divider my-4"></div>
+          {showAddAccommodation && (
+            <form onSubmit={handleAddAccommodation} className="mb-6 p-4 bg-blue-50 rounded-lg space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700">住宿</label>
+                <select
+                  value={newAccommodation.accommodationId}
+                  onChange={(e) => setNewAccommodation({...newAccommodation, accommodationId: e.target.value})}
+                  className="mt-1 block w-full border border-gray-300 rounded-lg shadow-sm py-3 px-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="">選擇住宿</option>
+                  {accommodations.map((acc) => (
+                    <option key={acc.id} value={acc.id}>{acc.title}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">第幾天入住</label>
+                <input
+                  type="number"
+                  min="1"
+                  max={daysCount}
+                  value={newAccommodation.dayIndex}
+                  onChange={(e) => setNewAccommodation({...newAccommodation, dayIndex: parseInt(e.target.value)})}
+                  className="mt-1 block w-full border border-gray-300 rounded-lg shadow-sm py-3 px-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">備註</label>
+                <textarea
+                  value={newAccommodation.notes}
+                  onChange={(e) => setNewAccommodation({...newAccommodation, notes: e.target.value})}
+                  className="mt-1 block w-full border border-gray-300 rounded-lg shadow-sm py-3 px-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  rows="4"
+                  style={{ resize: 'vertical' }}
+                />
+              </div>
+              <div className="flex gap-2">
+                <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex-1 transition">新增</button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddAccommodation(false)}
+                  className="bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium py-2 px-4 rounded-lg flex-1 transition"
+                >
+                  取消
+                </button>
+              </div>
+            </form>
+          )}
 
-          <div>
-            <h3 className="font-semibold mb-3">All Transports</h3>
-            <div className="space-y-2">
-              {(itinerary.transports || []).length === 0 ? (
-                <p className="text-gray-500 text-sm">No transports added</p>
-              ) : (
-                (itinerary.transports || []).map(trans => (
-                  <div key={trans.id} className="card p-3">
-                    <p className="font-medium">
-                      Day {trans.dayIndex} • 搭 {trans.transportMode} • {trans.estimatedDuration}
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      {trans.googleDistance} ({trans.googleDuration})
-                    </p>
+          {itinerary.accommodations && itinerary.accommodations.length > 0 ? (
+            <div className="space-y-3">
+              {itinerary.accommodations.map((acc) => (
+                <div key={acc.id} className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm hover:shadow-md transition flex justify-between items-start">
+                  <div className="flex-1">
+                    <p className="font-semibold text-green-700">{acc.accommodation?.title}</p>
+                    <p className="text-sm text-gray-600 mt-1">{acc.accommodation?.address}</p>
+                    {acc.notes && <p className="text-sm text-gray-600 mt-1">備註: {acc.notes}</p>}
                   </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          <div className="divider my-4"></div>
-
-          <div>
-            <h3 className="font-semibold mb-3">All Accommodations</h3>
-            <div className="space-y-2">
-              {(itinerary.accommodations || []).map(accom => (
-                <div key={accom.id} className="card p-3">
-                  <p className="font-medium">Day {accom.dayIndex} • {accom.accommodation?.title}</p>
-                  <p className="text-sm text-gray-600">{accom.accommodation?.address}</p>
+                  <button
+                    onClick={async () => {
+                      if (window.confirm('確定要刪除嗎?')) {
+                        try {
+                          await itineraryService.removeAccommodationFromItinerary(parseInt(id), acc.id)
+                          const updated = await itineraryService.fetchItineraryById(parseInt(id))
+                          setItinerary(updated)
+                        } catch (err) {
+                          alert('刪除失敗: ' + err.message)
+                        }
+                      }
+                    }}
+                    className="ml-4 px-3 py-1 text-red-600 hover:bg-red-50 rounded-lg text-sm font-medium whitespace-nowrap"
+                  >
+                    刪除
+                  </button>
                 </div>
               ))}
             </div>
+          ) : (
+            <p className="text-gray-600">沒有住宿</p>
+          )}
+        </div>
+      )}
+
+      {/* Transports View */}
+      {activeTab === 'transports' && (
+        <div className="card p-6">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-lg font-semibold">Transports</h3>
+            <button
+              onClick={() => setShowAddTransport(!showAddTransport)}
+              className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition"
+            >
+              {showAddTransport ? '✕ Close' : '+ Add'}
+            </button>
           </div>
+
+          {showAddTransport && (
+            <form onSubmit={handleAddTransport} className="mb-6 p-4 bg-blue-50 rounded-lg space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700">交通方式</label>
+                <select
+                  value={newTransport.transportMode}
+                  onChange={(e) => setNewTransport({...newTransport, transportMode: e.target.value})}
+                  className="mt-1 block w-full border border-gray-300 rounded-lg shadow-sm py-3 px-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="">選擇交通方式</option>
+                  <option value="car">汽車</option>
+                  <option value="train">火車</option>
+                  <option value="bus">巴士</option>
+                  <option value="airplane">飛機</option>
+                  <option value="bicycle">自行車</option>
+                  <option value="walking">步行</option>
+                  <option value="other">其他</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">第幾天</label>
+                <input
+                  type="number"
+                  min="1"
+                  max={daysCount}
+                  value={newTransport.dayIndex}
+                  onChange={(e) => setNewTransport({...newTransport, dayIndex: parseInt(e.target.value)})}
+                  className="mt-1 block w-full border border-gray-300 rounded-lg shadow-sm py-3 px-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">預計費用</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={newTransport.estimatedCost}
+                  onChange={(e) => setNewTransport({...newTransport, estimatedCost: e.target.value})}
+                  className="mt-1 block w-full border border-gray-300 rounded-lg shadow-sm py-3 px-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="0.00"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">備註</label>
+                <textarea
+                  value={newTransport.notes}
+                  onChange={(e) => setNewTransport({...newTransport, notes: e.target.value})}
+                  className="mt-1 block w-full border border-gray-300 rounded-lg shadow-sm py-3 px-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  rows="4"
+                  style={{ resize: 'vertical' }}
+                />
+              </div>
+              <div className="flex gap-2">
+                <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex-1 transition">新增</button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddTransport(false)}
+                  className="bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium py-2 px-4 rounded-lg flex-1 transition"
+                >
+                  取消
+                </button>
+              </div>
+            </form>
+          )}
+
+          {itinerary.transports && itinerary.transports.length > 0 ? (
+            <div className="space-y-3">
+              {itinerary.transports.map((transport) => (
+                <div key={transport.id} className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm hover:shadow-md transition flex justify-between items-start">
+                  <div className="flex-1">
+                    <p className="font-semibold text-orange-700">{transport.transportMode}</p>
+                    {transport.estimatedCost && <p className="text-sm text-gray-600 mt-1">費用: ${transport.estimatedCost}</p>}
+                    {transport.notes && <p className="text-sm text-gray-600 mt-1">{transport.notes}</p>}
+                  </div>
+                  <button
+                    onClick={async () => {
+                      if (window.confirm('確定要刪除嗎?')) {
+                        try {
+                          await itineraryService.removeTransportFromItinerary(parseInt(id), transport.id)
+                          const updated = await itineraryService.fetchItineraryById(parseInt(id))
+                          setItinerary(updated)
+                        } catch (err) {
+                          alert('刪除失敗: ' + err.message)
+                        }
+                      }
+                    }}
+                    className="ml-4 px-3 py-1 text-red-600 hover:bg-red-50 rounded-lg text-sm font-medium whitespace-nowrap"
+                  >
+                    刪除
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-gray-600">沒有交通工具</p>
+          )}
         </div>
       )}
 
       {/* Action Buttons */}
       <div className="mt-8 flex gap-2 flex-wrap">
-        <button className="btn-primary">Edit Itinerary</button>
-        <button className="btn-secondary">Add Attraction</button>
-        <button className="btn-secondary">Add Accommodation</button>
-        <button onClick={() => setShowAddTransport(!showAddTransport)} className="btn-secondary">
-          {showAddTransport ? '✕ Close' : '+ Add Transport'}
+        <Link to={`/itineraries/${id}/edit`} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition">
+          Edit Itinerary
+        </Link>
+        <button 
+          onClick={async () => {
+            if (window.confirm('Are you sure you want to delete this itinerary?')) {
+              try {
+                await itineraryService.deleteItinerary(id)
+                navigate('/itineraries')
+              } catch (err) {
+                console.error('Delete failed:', err)
+                alert('Failed to delete itinerary')
+              }
+            }
+          }} 
+          className="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-lg transition"
+        >
+          Delete
         </button>
-        <button className="btn-secondary text-red-600 hover:bg-red-50">Delete</button>
       </div>
-
-      {/* Add Transport Form */}
-      {showAddTransport && (
-        <div className="mt-6 card p-4 border-2 border-orange-400">
-          <h3 className="font-semibold mb-4">新增交通</h3>
-          <div className="space-y-3">
-            <div>
-              <label className="form-label">交通方式 (MRT、公車、計程車、步行等)</label>
-              <input
-                type="text"
-                value={newTransport.transportMode}
-                onChange={(e) => setNewTransport({...newTransport, transportMode: e.target.value})}
-                placeholder="例如: MRT、公車、計程車"
-                className="form-input"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="form-label">預計耗時 (HH:MM)</label>
-                <input
-                  type="time"
-                  value={newTransport.estimatedDuration}
-                  onChange={(e) => setNewTransport({...newTransport, estimatedDuration: e.target.value})}
-                  className="form-input"
-                />
-              </div>
-
-              <div>
-                <label className="form-label">預計費用 ($)</label>
-                <input
-                  type="number"
-                  value={newTransport.estimatedCost}
-                  onChange={(e) => setNewTransport({...newTransport, estimatedCost: e.target.value})}
-                  placeholder="例如: 50"
-                  className="form-input"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={newTransport.isReserved}
-                  onChange={(e) => setNewTransport({...newTransport, isReserved: e.target.checked})}
-                  className="w-4 h-4"
-                />
-                <span className="text-sm">已預訂？</span>
-              </label>
-            </div>
-
-            {newTransport.isReserved && (
-              <div>
-                <label className="form-label">預訂備註</label>
-                <input
-                  type="text"
-                  value={newTransport.reservationNotes}
-                  onChange={(e) => setNewTransport({...newTransport, reservationNotes: e.target.value})}
-                  placeholder="例如: 火車票確認號"
-                  className="form-input"
-                />
-              </div>
-            )}
-
-            <div className="flex gap-2 pt-2">
-              <button className="btn-primary" onClick={() => {
-                console.log('Add transport:', newTransport)
-                setShowAddTransport(false)
-                setNewTransport({
-                  transportMode: '',
-                  estimatedDuration: '00:30',
-                  estimatedCost: '',
-                  isReserved: false,
-                  reservationNotes: '',
-                })
-              }}>
-                Add Transport
-              </button>
-              <button className="btn-secondary" onClick={() => setShowAddTransport(false)}>
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }
-
-

@@ -15,6 +15,12 @@ import AccommodationDetailPage from './pages/AccommodationDetailPage'
 import ItinerariesPage from './pages/ItinerariesPage'
 import ItineraryDetailPage from './pages/ItineraryDetailPage'
 import ProfilePage from './pages/ProfilePage'
+import NewAttractionPage from './pages/NewAttractionPage'
+import EditAttractionPage from './pages/EditAttractionPage'
+import NewAccommodationPage from './pages/NewAccommodationPage'
+import EditAccommodationPage from './pages/EditAccommodationPage'
+import NewItineraryPage from './pages/NewItineraryPage'
+import EditItineraryPage from './pages/EditItineraryPage'
 
 function App() {
   return (
@@ -33,13 +39,19 @@ function App() {
         <Route path="/explore/attractions" element={<AttractionsPage />} />
         <Route path="/explore/accommodations" element={<AccommodationsPage />} />
 
-        {/* 資源詳情 */}
+        {/* 新增和編輯資源 */}
+        <Route path="/explore/attractions/new" element={<NewAttractionPage />} />
         <Route path="/attractions/:id" element={<AttractionDetailPage />} />
+        <Route path="/attractions/:id/edit" element={<EditAttractionPage />} />
+        <Route path="/explore/accommodations/new" element={<NewAccommodationPage />} />
         <Route path="/accommodations/:id" element={<AccommodationDetailPage />} />
+        <Route path="/accommodations/:id/edit" element={<EditAccommodationPage />} />
 
         {/* 行程管理 */}
         <Route path="/itineraries" element={<ItinerariesPage />} />
+        <Route path="/itineraries/new" element={<NewItineraryPage />} />
         <Route path="/itineraries/:id" element={<ItineraryDetailPage />} />
+        <Route path="/itineraries/:id/edit" element={<EditItineraryPage />} />
 
         {/* 個人資料 */}
         <Route path="/profile" element={<ProfilePage />} />
